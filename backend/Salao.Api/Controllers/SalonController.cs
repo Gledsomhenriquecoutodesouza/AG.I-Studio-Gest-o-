@@ -86,7 +86,7 @@ public class SalonController(SalonDb db) : ControllerBase {
    if(balance>0)a.Receivables.Add(new(){Amount=balance,InstallmentNumber=1,DueDate=today,Paid=true,PaymentMethod=input.PaymentMethod,PaidAt=DateTime.UtcNow});
   }else if(input.Mode=="deferred"){
    var parts=input.Installments??[];
-   if(parts.Count is <1 or >5||parts.Any(p=>p.Amount<=0||p.DueDate<today))return BadRequest("Informe de 1 a 5 parcelas positivas com vencimento válido.");
+   if(parts.Count is <1 or >24||parts.Any(p=>p.Amount<=0||p.DueDate<today))return BadRequest("Informe de 1 a 24 parcelas positivas com vencimento válido.");
    if(parts.Count(p=>p.IsEntry)>1||parts.Select((p,index)=>(p,index)).Any(x=>x.p.IsEntry&&x.index!=0))return BadRequest("A entrada deve ser única e ser a primeira parcela.");
    if(parts.Any(p=>p.IsEntry&&p.DueDate!=today))return BadRequest("A entrada vence na data do atendimento.");
    var totalCents=decimal.ToInt64(decimal.Round(balance*100m,0,MidpointRounding.AwayFromZero));var hasEntry=parts[0].IsEntry;if(hasEntry&&parts.Count<2)return BadRequest("Com entrada, informe ao menos uma parcela futura.");var entryCents=hasEntry?decimal.ToInt64(decimal.Round(parts[0].Amount*100m,0,MidpointRounding.AwayFromZero)):0;if(entryCents>=totalCents&&hasEntry)return BadRequest("A entrada deve ser menor que o saldo para permitir o parcelamento.");var financedCents=totalCents-entryCents;var futureCount=parts.Count-(hasEntry?1:0);var rate=parts.Count>2?0.03m:0m;decimal installmentAmount;
